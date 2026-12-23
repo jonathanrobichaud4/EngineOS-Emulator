@@ -75,7 +75,7 @@ struct EngineOSEmulatorApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Open Firmware or Mod...") { model.choose("Choose a firmware file, EngineX bundle or mod") }
+                Button("Open Firmware or Mod...") { model.choose("Choose a firmware file, EngineX (.img or .tar.gz) or mod") }
                     .keyboardShortcut("o")
             }
             CommandMenu("Deck") {

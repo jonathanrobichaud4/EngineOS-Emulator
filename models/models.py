@@ -89,7 +89,7 @@ def shell(models):
             f"model_{c}_hostname={q(m.get('hostname', c))}",
             f"model_{c}_container={q(m['firmware']['container'])}",
             f"model_{c}_default={'1' if m['firmware'].get('default') else ''}",
-            f"model_{c}_enginex={'1' if m.get('enginex') else ''}",
+            f"model_{c}_enginex={q(' '.join(m.get('enginex') or []))}",
             f"model_{c}_efuse={'1' if m.get('efuse') else ''}",
             # "name:pid name:pid ..." with spaces in names as _
             f"model_{c}_boards={q(' '.join(d['board'].replace(' ', '_') + ':' + d['usb_pid'] for d in boards))}",

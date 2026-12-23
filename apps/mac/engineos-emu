@@ -5,12 +5,12 @@
 #   engineos-emu [--profile DECK] COMMAND ...  DECK: which deck (emu.sh profiles; default: "default").
 #                                            Decks live side by side in the VM, one runs at a time.
 #   engineos-emu install                      install Lima (Homebrew) and create the VM
-#   engineos-emu setup FIRMWARE [BUNDLE]      build the deck from a firmware file (SC LIVE 4)
+#   engineos-emu setup FIRMWARE [ENGINEX]     build the deck from a firmware file (SC LIVE 4)
 #   engineos-emu start [--stock]              start the deck and open http://localhost:8090
 #   engineos-emu stop | restart | status | log
 #   engineos-emu open | console               open the deck page / the EngineX console
 #   engineos-emu drive add FOLDER [--sd]      plug a folder in as a USB drive (see below)
-#   engineos-emu enginex BUNDLE               install an EngineX data bundle (.tar.gz)
+#   engineos-emu enginex FILE                 install EngineX (its Update .img, or a .tar.gz bundle)
 #   engineos-emu mod-install MOD              install and enable a mod (.tar.gz)
 #   engineos-emu update                       update the emulator (in the VM and this folder)
 #   engineos-emu vm-stop                      stop the VM itself (frees its memory)
@@ -233,7 +233,7 @@ install)
     say "ready. Next: engineos-emu setup ~/Downloads/<SC LIVE 4 firmware file>"
     ;;
 setup)
-    [ $# -ge 1 ] || die "usage: engineos-emu setup FIRMWARE [ENGINEX_BUNDLE]"
+    [ $# -ge 1 ] || die "usage: engineos-emu setup FIRMWARE [ENGINEX]"
     need_vm
     fw="$(vm_path "$1")"; shift
     if [ $# -ge 1 ]; then b="$(vm_path "$1")"; shift; emu setup "$fw" "$b" "$@"; else emu setup "$fw" "$@"; fi
@@ -246,7 +246,7 @@ start)
     vm sudo setsid -w sh -c "$EMU_SH" emu "$@" </dev/null && { say "deck: $DECK_URL"; [ -n "${ENGINEOS_NO_OPEN:-${SCLIVE4_NO_OPEN:-}}" ] || open "$DECK_URL"; }
     ;;
 enginex|mod-install)
-    [ $# -ge 1 ] || die "usage: engineos-emu $cmd FILE.tar.gz"
+    [ $# -ge 1 ] || die "usage: engineos-emu $cmd FILE"
     need_vm
     f="$(vm_path "$1")"; shift
     if [ "$cmd" = enginex ]; then emu install "$f" "$@"; else emu mod-install "$f" "$@"; fi

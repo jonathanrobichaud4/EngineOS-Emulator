@@ -4,7 +4,7 @@
   "hostname": "PRIME4",
   "order": 3,
   "firmware": {"container": "AZ01", "name": "Prime 4", "default": true},
-  "enginex": false,
+  "enginex": [],
   "efuse": true,
   "audio": {"card": "PRIME 4 Audio", "pcm": "PRIME 4 Audio PCM", "out_channels": 0, "in_channels": 0,
             "outputs": ["Main", "Booth", "Phones", "Zone"]},

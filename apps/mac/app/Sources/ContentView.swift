@@ -87,7 +87,7 @@ struct ContentView: View {
             Spacer()
             Menu {
                 Button("Choose firmware...") { m.choose("Choose the deck's firmware file") }
-                Button("Install EngineX bundle or mod...") { m.choose("Choose an EngineX bundle or a mod (.tar.gz)") }
+                Button("Install EngineX or mod...") { m.choose("Choose EngineX (.img or .tar.gz) or a mod (.tar.gz)") }
                 Button("Plug in a folder as a USB drive...") { m.choose("Choose a music folder", folders: true) }
                 Divider()
                 Button(m.following ? "Stop following the Engine log" : "Follow the Engine log") { m.followEngineLog() }
@@ -116,7 +116,7 @@ struct ContentView: View {
             .overlay(
                 VStack(spacing: 2) {
                     Text("Drop files here").font(.headline)
-                    Text("Firmware (.img, .exe, .zip) sets up the deck · EngineX bundle or mod (.tar.gz) installs it · a folder plugs in as a USB drive")
+                    Text("Firmware (.img, .exe, .zip) sets up the deck · EngineX (.img, .tar.gz) or mod (.tar.gz) installs it · a folder plugs in as a USB drive")
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }.padding(.horizontal, 12)
             )

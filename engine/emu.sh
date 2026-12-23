@@ -5,12 +5,12 @@
 # audio out. Meant for WSL2 (Ubuntu), any x86_64 or ARM64 Linux, or macOS through
 # apps/mac/engineos-emu (a Lima VM). The models it emulates are in models/.
 #
-#   sudo ./emu.sh setup FIRMWARE.img [ENGINEX_BUNDLE]   build ./rootfs (once per firmware)
+#   sudo ./emu.sh setup FIRMWARE.img [ENGINEX]          build ./rootfs (once per firmware); ENGINEX: its file
 #   sudo ./emu.sh product [MODEL]                        which deck to be (./emu.sh models)
 #   sudo ./emu.sh --profile NAME <command>               use a separate deck (e.g. a stock Engine OS one)
 #   sudo ./emu.sh profile new NAME [MODEL] | rename OLD NEW | delete NAME | model NAME [MODEL]
 #   ./emu.sh profiles [--json] | models [--json] | info [--json] | version
-#   sudo ./emu.sh install ENGINEX_BUNDLE                 (re)install EngineX into the rootfs
+#   sudo ./emu.sh install ENGINEX                        (re)install EngineX into the rootfs
 #   sudo ./emu.sh start [--stock]                        boot it, open http://localhost:8090
 #                                                        (sudo EMU_NET=0 ./emu.sh start: no network)
 #   sudo ./emu.sh drive add FOLDER [--sd] [--label NAME]  plug a folder in as a USB drive / SD card

@@ -24,7 +24,8 @@ Each model is a folder in `models/` named by inMusic's product code, holding `mo
     "name": "SC LIVE 4",           // whose firmware it's set up with
     "default": false               // setting a deck up from this format makes it this model
   },                               //   (one default per container)
-  "enginex": true,                 // EngineX can be installed (it's built from SC LIVE 4 firmware)
+  "enginex": ["SCLIVE4"],          // whose EngineX can be installed (the model in its Update .img), the
+                                   //   deck's own first; empty: none (it's built from SC LIVE 4 firmware)
   "efuse": true,                   // write RK3288 eFuses with the product code (Prime decks check them)
   "audio": {
     "card": "PRIME 4 Audio",       // the sound card name Engine looks for

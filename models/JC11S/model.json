@@ -4,7 +4,7 @@
   "hostname": "PRIME4PLUS",
   "order": 2,
   "firmware": {"container": "AZ0x", "name": "SC LIVE 4", "default": false},
-  "enginex": true,
+  "enginex": ["PRIME4PLUS", "SCLIVE4"],
   "efuse": true,
   "audio": {"card": "PRIME 4 Audio", "pcm": "PRIME 4 Audio PCM", "out_channels": 0, "in_channels": 0,
             "outputs": ["Main", "Booth", "Phones", "Zone"]},

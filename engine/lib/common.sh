@@ -34,7 +34,7 @@ if command -v python3 >/dev/null 2>&1 && _models=$(python3 "$MODELS/models.py" s
     eval "$_models"
 else
     # No Python yet (a bare system before setup installs it): the first model is enough to start.
-    MODEL_CODES=JP21; model_JP21_name="SC LIVE 4"; model_JP21_container=AZ0x; model_JP21_default=1; model_JP21_enginex=1
+    MODEL_CODES=JP21; model_JP21_name="SC LIVE 4"; model_JP21_container=AZ0x; model_JP21_default=1; model_JP21_enginex=SCLIVE4
     MODEL_RUNS_AS="the SC LIVE 4 firmware runs as an SC LIVE 4"
 fi
 model_get() { local v="model_${1}_$2"; printf '%s' "${!v:-}"; }

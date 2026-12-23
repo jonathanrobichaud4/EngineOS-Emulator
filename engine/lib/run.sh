@@ -2,10 +2,30 @@
 # Starting and stopping the deck: Engine under qemu, and the processes around it (the deck page,
 # drives, network, GL server, EngineX's console).
 
+# EngineX's hook, and the variables from the file EngineX has Engine's service read at every start
+# (EnvironmentFile=-/data/enginex/ui-scale.env). Mods put ENGINEX_UI_HOOK there to load a hook of
+# their own (SC5000_UI_HOOK up to EngineX 5.3.0.4). Sets hook and hook_env; the file isn't run.
+enginex_env() {
+    local line k v
+    hook=/data/enginex/bundle/lib/libengine-ui-hook.so; hook_env=()
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=${line%$'\r'}
+        [[ $line =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
+        k=${BASH_REMATCH[1]}; v=${BASH_REMATCH[2]}
+        case "$v" in \"*\") v=${v#\"}; v=${v%\"} ;; \'*\') v=${v#\'}; v=${v%\'} ;; esac
+        case "$k" in
+            ENGINEX_UI_HOOK|SC5000_UI_HOOK) [ -z "$v" ] || hook=$v ;;
+            LD_PRELOAD) ;;  # EngineX's service drops it too
+            *) hook_env+=("$k=$v") ;;
+        esac
+    done < <(cat "$R/data/enginex/ui-scale.env" 2>/dev/null)
+    hook=${EMU_HOOK:-$hook}
+}
+
 engine_loop() {
     rm -f "$STATE/engine-error"
     # Restarts Engine when it exits, like engine.service does (also how the console's restart works).
-    local stock=$1 preload=/usr/lib/libemushim.so n=0 t0 glfail=0 msg
+    local stock=$1 preload hook hook_env=() n=0 t0 glfail=0 msg
     # eglfs on Mesa's surfaceless EGL; the shim turns its window into a pbuffer and reads frames
     # back at each swap. eglfs insists on opening a framebuffer device but only needs it for the
     # size, which is given here, so /dev/null does. 339x212 mm keeps Qt at 96 dpi.
@@ -13,16 +33,20 @@ engine_loop() {
         QT_QPA_EGLFS_PHYSICAL_WIDTH=339 QT_QPA_EGLFS_PHYSICAL_HEIGHT=212 QT_QPA_EGLFS_HIDECURSOR=1
         QT_QPA_EGLFS_DISABLE_INPUT=1 QT_QPA_EGLFS_NO_LIBINPUT=1 QT_QPA_EGLFS_FB=/dev/null EGL_PLATFORM=surfaceless
         LIBGL_DRIVERS_PATH=/usr/lib/emu-dri GALLIUM_DRIVER=virpipe VTEST_SOCKET_NAME=/tmp/emu/virgl.sock EMU_GL=1"
-    if [ "$stock" = 0 ] && [ -f "$R/data/enginex/bundle/lib/libengine-ui-hook.so" ]; then
-        preload=$preload:${EMU_HOOK:-/data/enginex/bundle/lib/libengine-ui-hook.so}
-    fi
     while :; do
         if [ -f "$R/tmp/emu/engine-ctl" ] && [ "$(cat "$R/tmp/emu/engine-ctl")" = stop ]; then sleep 1; continue; fi
         rm -f "$R/tmp/emu/engine-ctl"
+        # Looked up at every start: EngineX can be updated, and mods switched, from its console.
+        preload=/usr/lib/libemushim.so; hook_env=()
+        if [ "$stock" = 0 ] && [ -f "$R/data/enginex/bundle/lib/libengine-ui-hook.so" ]; then
+            msg=$(enginex_mismatch "$(head -n1 "$R/data/enginex/version.txt" 2>/dev/null)")
+            if [ -z "$msg" ]; then enginex_env; preload=$preload:$hook
+            else echo "=== emu: $msg; starting stock Engine" >> "$STATE/engine.log"; fi
+        fi
         n=$((n + 1)); t0=$(date +%s)
         echo "=== Engine start #$n $(date '+%F %T') preload=$preload" >> "$STATE/engine.log"
         # shellcheck disable=SC2086  # $render is a list of VAR=value words
-        in_deck EMU_DEBUG=${EMU_DEBUG:-0} EMU_QML_FIND=${EMU_QML_FIND:-} EMU_HOSTNAME="$(deck_name)" LD_PRELOAD="$preload" $render \
+        in_deck EMU_DEBUG=${EMU_DEBUG:-0} EMU_QML_FIND=${EMU_QML_FIND:-} EMU_HOSTNAME="$(deck_name)" "${hook_env[@]}" LD_PRELOAD="$preload" $render \
             MALLOC_ARENA_MAX=1 QML_XHR_ALLOW_FILE_READ=1 QML_XHR_ALLOW_FILE_WRITE=1 \
             /usr/Engine/Engine -d0 -skipFirmwareUpdate -loggerOptions "Type, Message, Thread, Category, SplitLongLines" \
             >> "$STATE/engine.log" 2>&1 || :
@@ -81,14 +105,19 @@ free_view_port() {
 
 cmd_start() {
     need_root
-    [ -x "$R/usr/Engine/Engine" ] || die "run: sudo ./emu.sh setup FIRMWARE.img [ENGINEX_BUNDLE]"
+    [ -x "$R/usr/Engine/Engine" ] || die "run: sudo ./emu.sh setup FIRMWARE.img [ENGINEX]"
     running && die "already running (sudo ./emu.sh stop first)"
     local other
     for other in "$DATA"/state*/emu.pid; do
         [ -f "$other" ] && [ "$other" != "$STATE/emu.pid" ] && kill -0 "$(cat "$other")" 2>/dev/null &&
             die "another profile is running ($(basename "$(dirname "$other")")); stop it first"
     done
-    local stock=0; [ "${1:-}" = --stock ] && stock=1
+    local stock=0 problem; [ "${1:-}" = --stock ] && stock=1
+    if [ $stock = 0 ] && [ -f "$R/data/enginex/version.txt" ]; then
+        # As on the deck, where EngineX's own start-up check leaves an Engine it isn't made for alone.
+        problem=$(enginex_mismatch "$(head -n1 "$R/data/enginex/version.txt")")
+        [ -z "$problem" ] || { say "$problem, so this starts stock Engine OS. Set the deck up with the matching firmware to use EngineX."; stock=1; }
+    fi
     deps; gl_ready; binfmt; prepare_rootfs >/dev/null; mounts_up
     mkdir -p "$STATE"; : > "$STATE/engine.log"
     # the deck's D-Bus (connman needs it): a socket left by a stopped one doesn't count
@@ -101,7 +130,8 @@ cmd_start() {
         # EngineX picks its Pro DJ Link interface once, when it starts: let the deck get its address
         # first (DHCP can take a while under emulation; up to 30 s)
         local n; for n in $(seq 1 120); do [ "$EMU_NET" != 1 ] || [ -n "$(deck_ip)" ] && break; sleep 0.25; done
-        in_deck /data/enginex/bundle/bin/stream-sync --listen ":$CONSOLE_PORT" > "$STATE/stream-sync.log" 2>&1 &
+        # ENGINEX_SKIP_BASE_UPGRADE: an EngineX update from its console mustn't download Engine OS to flash.
+        in_deck ENGINEX_SKIP_BASE_UPGRADE=1 /data/enginex/bundle/bin/stream-sync --listen ":$CONSOLE_PORT" > "$STATE/stream-sync.log" 2>&1 &
         echo $! > "$STATE/stream-sync.pid"
         # EngineX's rekordbox library and Pro DJ Link bridge (its enginex-rb-bridge service)
         if [ -x "$R/data/enginex/bundle/bin/rb-bridge" ]; then
