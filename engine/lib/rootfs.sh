@@ -38,6 +38,8 @@ prepare_rootfs() {
     mkdir -p "$R/etc/emu" "$R/usr/bin"
     rm -rf "$R/sys" && tar -C "$R" -xzf "$ASSETS/fakesys.tar.gz"
     printf %s "$PRODUCT" > "$R/sys/firmware/devicetree/base/inmusic,product-code"  # no newline, as on the unit
+    # The board, as EngineX reads it for its per-model settings and a mod's supportedBoards.
+    printf 'inmusic,%s\0rockchip,rk3288\0' "$(echo "$PRODUCT" | tr A-Z a-z)" > "$R/sys/firmware/devicetree/base/compatible"
     # Engine runs only as a deck its firmware was built for: it checks the product code against
     # its own list and otherwise quits to "TestApp" (engine_loop says so). Which firmware runs as
     # which model is in the models (firmware.name).

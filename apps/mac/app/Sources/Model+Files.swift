@@ -55,7 +55,9 @@ extension Model {
         var dir: ObjCBool = false
         if FileManager.default.fileExists(atPath: url.path, isDirectory: &dir), dir.boolValue { return .folder }
         let name = url.lastPathComponent.lowercased()
-        if name.hasSuffix(".img") || name.hasSuffix(".exe") || name.hasSuffix(".zip") { return .firmware }
+        if name.hasSuffix(".exe") || name.hasSuffix(".zip") { return .firmware }
+        // EngineX 5.4 comes as an Update .img like Engine OS's own; only its first bytes tell them apart.
+        if name.hasSuffix(".img") { return isEngineXImage(url) ? .enginex : .firmware }
         if name.hasSuffix(".tar.gz") || name.hasSuffix(".tgz") {
             // A mod has a mod.json at its top (or one folder down); an EngineX bundle doesn't.
             let p = Process()
@@ -77,6 +79,13 @@ extension Model {
         return .unknown
     }
 
+    /// EngineX's Update .img for the SC LIVE 4 starts with this line (engine/lib/firmware.sh).
+    func isEngineXImage(_ url: URL) -> Bool {
+        guard let f = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { f.closeFile() }
+        return f.readData(ofLength: 26) == Data("ENGINEX_DATA_BUNDLE_IMG_V1".utf8)
+    }
+
     func open(_ url: URL) {
         switch kind(of: url) {
         case .firmware:
@@ -88,7 +97,7 @@ extension Model {
         case .folder:
             addDrive(url)
         case .unknown:
-            append("Not sure what \(url.lastPathComponent) is. Drop a firmware file (.img, .exe or .zip), an EngineX bundle or mod (.tar.gz), or a music folder.\n")
+            append("Not sure what \(url.lastPathComponent) is. Drop a firmware file (.img, .exe or .zip), EngineX (its Update .img or .tar.gz bundle), a mod (.tar.gz), or a music folder.\n")
         }
     }
 

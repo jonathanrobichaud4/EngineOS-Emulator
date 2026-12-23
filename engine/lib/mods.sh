@@ -1,6 +1,16 @@
 # shellcheck shell=bash
 # Mods: installing one through EngineX, and writing Engine's built-in QML out to build them from.
 
+# EngineX's mods API: /v1/enginex since 5.4, /v1/sc5000 before.
+mods_api() {
+    local p
+    for p in enginex sc5000; do
+        p=http://127.0.0.1:$CONSOLE_PORT/v1/$p/mods
+        [ "$(in_deck /usr/bin/curl -s -m 30 -o /dev/null -w '%{http_code}' "$p")" = 200 ] && { echo "$p"; return 0; }
+    done
+    return 1
+}
+
 cmd_mod_install() {
     # Uploads a mod package through EngineX on the deck itself (loopback needs no console
     # login), enables it and restarts Engine so its QML loads.
@@ -11,17 +21,23 @@ cmd_mod_install() {
     local id
     id=$(tar xzOf "$f" --wildcards '*mod.json' 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])') ||
         die "not a mod package (no mod.json)"
+    local out url
+    url=$(mods_api) || die "EngineX isn't answering; is it installed and running on this deck?"
     cp "$f" "$R/tmp/emu/mod-upload.tar.gz"
-    local out
-    out=$(in_deck /usr/bin/curl -s -m 60 -F "file=@/tmp/emu/mod-upload.tar.gz" http://127.0.0.1:$CONSOLE_PORT/v1/sc5000/mods/upload) ||
-        die "upload failed (is EngineX running?)"
+    out=$(in_deck /usr/bin/curl -s -m 60 -F "file=@/tmp/emu/mod-upload.tar.gz" "$url/upload") || die "upload failed"
     rm -f "$R/tmp/emu/mod-upload.tar.gz"
     case "$out" in
         *'already installed'*) say "$id is already installed; enabling it" ;;
         *'"error":"'[!\"]*) die "EngineX refused it: $out" ;;
     esac
     in_deck /usr/bin/curl -s -m 30 -H 'Content-Type: application/json' -d "{\"id\":\"$id\",\"enabled\":true}" \
-        http://127.0.0.1:$CONSOLE_PORT/v1/sc5000/mods >/dev/null || die "couldn't enable $id"
+        "$url" >/dev/null || die "couldn't enable $id"
+    # Ask EngineX, rather than trusting that no error came back.
+    in_deck /usr/bin/curl -s -m 30 "$url" | python3 -c '
+import json, sys
+mods = [m for m in json.load(sys.stdin)["mods"] if m["id"] == sys.argv[1]]
+sys.exit(0 if mods and mods[0].get("enabled") else "emu: " + (mods and mods[0].get("error") or "it isn\x27t enabled"))' "$id" ||
+        die "EngineX didn't install $id: $out"
     echo restart > "$R/tmp/emu/engine-ctl"; pkill -f '/usr/Engine/Engine -d0' || :
     say "installed and enabled $id; Engine is restarting"
 }

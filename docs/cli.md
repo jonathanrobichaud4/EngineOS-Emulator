@@ -45,7 +45,8 @@ the VM. An emulator from before 1.2 in the VM answers with the older key=value, 
 
 ## emu.sh identify FILE
 
-`firmware`, `enginex`, `mod` or `unknown`: what a dropped file is.
+`firmware`, `enginex`, `mod` or `unknown`: what a dropped file is. An `.img` is told by its first
+bytes: `AZ0x` or `AZ01` is firmware, `ENGINEX_DATA_BUNDLE_IMG_V1` is EngineX.
 
 ## Exit codes
 

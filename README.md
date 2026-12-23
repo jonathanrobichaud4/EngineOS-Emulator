@@ -36,7 +36,7 @@ The apps update themselves to newer releases (an option in their settings) and k
 `EngineOSEmulator.exe` is a small Windows program for all of this ([download](#downloads)); it needs nothing installed beyond Windows 10 or 11.
 
 - It installs WSL and the emulator for you if they're missing (the emulator goes into `/opt/engineos-emulator` in Ubuntu), and finds an older copy and moves your deck over.
-- **Drop files on it:** a firmware `.img` sets up the selected deck, an EngineX bundle installs EngineX, a mod `.tar.gz` installs and enables the mod, a folder plugs in as a USB drive (hold Shift for the SD card), and music files are copied to `Music\EngineOS Emulator`, which is plugged in as the EMULATOR drive.
+- **Drop files on it:** a firmware `.img` sets up the selected deck, an EngineX `.img` or `.tar.gz` installs EngineX, a mod `.tar.gz` installs and enables the mod, a folder plugs in as a USB drive (hold Shift for the SD card), and music files are copied to `Music\EngineOS Emulator`, which is plugged in as the EMULATOR drive.
 - Start, Stop, Reboot, Open deck and EngineX console buttons, a deck picker and a **Decks...** window to add, rename and delete decks and choose each one's model (for example a stock Engine OS deck next to the EngineX one), the drives list, and **More...** for the Engine log, resetting a deck and updating the emulator.
 
 Windows may warn the first time ("Windows protected your PC") because the program isn't signed: click More info, then Run anyway. To build it yourself: `apps/windows/build.sh` (Mono's C# compiler), then `makensis apps/windows/installer.nsi` for the installer.
@@ -47,7 +47,7 @@ Installed copies from before the rename to EngineOS Emulator update into the new
 
 The emulator needs Linux (qemu-user, chroot and network namespaces), so on a Mac it runs in a small Ubuntu VM made with [Lima](https://lima-vm.io), the way it runs in WSL on Windows.
 
-**The app:** [download EngineOS Emulator for Mac](https://github.com/jonathanrobichaud4/EngineOS-Emulator/releases/latest/download/EngineOSEmulator-mac.dmg) (macOS 13 or later, Apple Silicon and Intel), open the disk image and drag the app into Applications. It isn't notarized, so the first time right-click it and choose Open (on macOS 15, open it once, then System Settings > Privacy & Security > Open Anyway). Click **Install** (it installs Lima with Homebrew and creates the VM), then drop the SC LIVE 4 firmware on the window. After that it has Start, Stop, Reboot, Open deck and EngineX console buttons, takes dropped EngineX bundles, mods and music folders, shows what it's doing, and has the Windows app's options under Settings (Cmd+,). `apps/mac/app/build.sh` builds it yourself.
+**The app:** [download EngineOS Emulator for Mac](https://github.com/jonathanrobichaud4/EngineOS-Emulator/releases/latest/download/EngineOSEmulator-mac.dmg) (macOS 13 or later, Apple Silicon and Intel), open the disk image and drag the app into Applications. It isn't notarized, so the first time right-click it and choose Open (on macOS 15, open it once, then System Settings > Privacy & Security > Open Anyway). Click **Install** (it installs Lima with Homebrew and creates the VM), then drop the SC LIVE 4 firmware on the window. After that it has Start, Stop, Reboot, Open deck and EngineX console buttons, takes dropped EngineX files, mods and music folders, shows what it's doing, and has the Windows app's options under Settings (Cmd+,). `apps/mac/app/build.sh` builds it yourself.
 
 **From Terminal**, `apps/mac/engineos-emu` does the same (`mac/engineos-emu` still works too):
 
@@ -70,8 +70,10 @@ Not yet tried on a real Mac: the Linux side is the same as on WSL, but the Lima 
 ## What you need
 
 - Windows 10/11 with WSL2 and Ubuntu (22.04 or 24.04). If you don't have it, open PowerShell as admin and run `wsl --install -d Ubuntu`, then reboot.
-- The stock SC LIVE 4 firmware: the Engine OS 5.3.0 `.img` update file from Denon DJ, or the Windows updater `.exe` or Mac updater `.zip`, which carry the same image.
-- An EngineX data bundle `.tar.gz` (for example `SCLIVE4-5.3.0.4-EngineX-OS-Data-Bundle.tar.gz`). Optional; you can run stock Engine without it.
+- The stock SC LIVE 4 firmware: the Engine OS 5.4.0 (or 5.3.0) `.img` update file from Denon DJ, or the Windows updater `.exe` or Mac updater `.zip`, which carry the same image.
+- EngineX for the SC LIVE 4. Optional; you can run stock Engine without it. Since 5.4 it's an Update `.img` (`SCLIVE4-5.4.0.5-EngineX-OS-Denon-SC-LIVE-4-JP21-Update.img`), before that a data bundle (`SCLIVE4-5.3.0.5-EngineX-OS-Data-Bundle.tar.gz`). Both work.
+
+The two have to match: EngineX 5.4.0.x needs Engine OS 5.4.0, and 5.3.0.x needs 5.3.0. The emulator says so when they don't. EngineX's `.img` isn't firmware, even though it's named like it: a deck is always set up from Denon's file, with EngineX on top.
 
 ## Setup (once)
 
@@ -81,7 +83,7 @@ In the Ubuntu terminal:
 git clone https://github.com/jonathanrobichaud4/EngineOS-Emulator ~/engineos-emulator
 cd ~/engineos-emulator
 sudo ./emu.sh setup /mnt/c/Users/<you>/Downloads/<firmware>.img \
-                    /mnt/c/Users/<you>/Downloads/SCLIVE4-5.3.0.4-EngineX-OS-Data-Bundle.tar.gz
+                    /mnt/c/Users/<you>/Downloads/SCLIVE4-5.4.0.5-EngineX-OS-Denon-SC-LIVE-4-JP21-Update.img
 ```
 
 Keep the folder in your Linux home, not under `/mnt/c`. Setup installs what it needs from Ubuntu's packages, pulls the root file system out of the firmware and installs EngineX into it. It takes about a minute and uses about 1.2 GB.
@@ -113,7 +115,7 @@ Then open http://localhost:8090/ in your Windows browser. The first boot shows t
 
 ### Stock Engine OS next to EngineX
 
-Each profile is a separate deck with its own file system, settings and library. Set one up from the firmware alone (no EngineX bundle) to get plain Engine OS:
+Each profile is a separate deck with its own file system, settings and library. Set one up from the firmware alone (no EngineX) to get plain Engine OS:
 
 ```sh
 sudo ./emu.sh --profile stock setup /mnt/c/Users/<you>/Downloads/<firmware>.img
@@ -169,7 +171,7 @@ The Mac app has a **Drives** window for the same (the Drives button, or Shift-Cm
 | `sudo ./emu.sh status` | Whether it's running, the deck's address and the EngineX version |
 | `sudo ./emu.sh log` | Follows Engine's log |
 | `sudo ./emu.sh shell` | Root shell inside the emulated deck (like SSH on the real one) |
-| `sudo ./emu.sh install <bundle>` | Installs a different EngineX bundle (`.tar.gz`, Update `.img` or folder) |
+| `sudo ./emu.sh install <file>` | Installs EngineX, or another version of it (Update `.img`, `.tar.gz` bundle or folder) |
 | `sudo ./emu.sh start --stock` | Runs stock Engine without the EngineX hook |
 | `sudo ./emu.sh reset-data` | Clears Engine's settings and library so first-run starts again |
 | `./emu.sh network` / `sudo ./emu.sh network on\|local` / `network name NAME` | The deck on your network: its state, on or off (internet only), and its name there ([docs/networking.md](docs/networking.md)) |
@@ -182,7 +184,9 @@ The Mac app has a **Drives** window for the same (the Drives button, or Shift-Cm
 
 Use the Mod Hub in the EngineX console (http://localhost:8080/, linked at the top of the page) the same way as on the deck: upload the mod's `.tar.gz`, enable it, and restart Engine. Restart buttons in the console work in the emulator. You can also edit files directly in `rootfs/data/enginex/mods/<id>/` and run `sudo ./emu.sh restart`.
 
-To test a different stock firmware, run `setup` again with the other `.img`. It replaces the old root file system.
+To test a different stock firmware, run `setup` again with the other `.img`. It replaces the old root file system, with its settings, library and EngineX.
+
+**Moving a deck from 5.3.0 to 5.4.0:** run `setup` with the 5.4.0 firmware and EngineX 5.4 together, or make a second deck for it and keep the first (`--profile NAME`). Updating a 5.3.0 deck to EngineX 5.4 from EngineX's console isn't enough: on the hardware that also flashes Engine OS 5.4.0, which the emulator can't do. Such a deck starts as stock Engine OS until it's set up with matching firmware.
 
 ## How it works
 

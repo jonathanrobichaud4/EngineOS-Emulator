@@ -250,7 +250,7 @@ namespace EngineOSEmulator
                 Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Dim, AllowDrop = true,
                 Text = "Drop files or folders here\n(or click to choose files)\n\n" +
                        "Firmware .img: sets up this deck\n" +
-                       "EngineX bundle: installs EngineX\n" +
+                       "EngineX .img or .tar.gz: installs EngineX\n" +
                        "Mod .tar.gz: installs the mod\n" +
                        "Folder: plugs in as a USB drive (hold Shift for SD card)\n" +
                        "Music files: added to the emulator's music drive",
